@@ -1,11 +1,11 @@
-const CACHE_NAME = 'passbook-v4';
+const CACHE_NAME = 'passbook-v5';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './manifest.json',
-  './icon.png',
+  './icon.PNG',
 ];
 
 self.addEventListener('install', (event) => {
