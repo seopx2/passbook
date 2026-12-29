@@ -15,6 +15,8 @@ let selectedCategory = '식비';
 let selectedPayment = '카드';
 let selectedFilterDay = 'all';
 let selectedFilterCategory = 'all';
+let sortBy = 'date';
+let sortOrder = 'desc';
 
 const tripLabelEl = document.getElementById('tripLabel');
 const remainingKrwEl = document.getElementById('remainingKrw');
@@ -45,7 +47,10 @@ const customCategoryInput = document.getElementById('customCategoryInput');
 const submitBtn = document.getElementById('submitBtn');
 const cancelEditBtn = document.getElementById('cancelEditBtn');
 
+const sortDateBtn = document.getElementById('sortDateBtn');
+const sortAmountBtn = document.getElementById('sortAmountBtn');
 const filterTabsEl = document.getElementById('filterTabs');
+const categoryFilterTabsEl = document.getElementById('categoryFilterTabs');
 const quickAmountsEl = document.getElementById('quickAmounts');
 const statsBtn = document.getElementById('statsBtn');
 const statsModal = document.getElementById('statsModal');
@@ -277,6 +282,19 @@ function renderStatsModal() {
   `;
 }
 
+function updateSortButtons() {
+  if (!sortDateBtn || !sortAmountBtn) return;
+
+  const dateArrow = sortBy === 'date' ? (sortOrder === 'desc' ? ' ↓' : ' ↑') : '';
+  const amountArrow = sortBy === 'amount' ? (sortOrder === 'desc' ? ' ↓' : ' ↑') : '';
+
+  sortDateBtn.textContent = `날짜${dateArrow}`;
+  sortAmountBtn.textContent = `금액${amountArrow}`;
+
+  sortDateBtn.classList.toggle('active', sortBy === 'date');
+  sortAmountBtn.classList.toggle('active', sortBy === 'amount');
+}
+
 function renderList() {
   const filtered = expenses
     .filter((item) => {
@@ -286,8 +304,15 @@ function renderList() {
       return dayMatch && catMatch;
     })
     .sort((a, b) => {
-      if (a.date !== b.date) return b.date.localeCompare(a.date);
-      return b.createdAt - a.createdAt;
+      if (sortBy === 'amount') {
+        const diff = Number(a.amountJpy) - Number(b.amountJpy);
+        if (diff !== 0) return sortOrder === 'asc' ? diff : -diff;
+        return b.createdAt - a.createdAt;
+      }
+
+      const dateDiff = a.date.localeCompare(b.date);
+      if (dateDiff !== 0) return sortOrder === 'asc' ? dateDiff : -dateDiff;
+      return sortOrder === 'asc' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt;
     });
 
   if (filtered.length === 0) {
@@ -333,6 +358,7 @@ function render() {
   renderSummary();
   renderFilterTabs();
   renderCategoryFilterTabs();
+  updateSortButtons();
   renderList();
 }
 
@@ -526,40 +552,73 @@ filterTabsEl.addEventListener('click', (e) => {
 
 backupBtn.addEventListener('click', handleBackup);
 restoreInput.addEventListener('change', handleRestore);
-categoryFilterTabsEl.addEventListener('click', (e) => {
-  const tab = e.target.closest('.tab');
-  if (!tab) return;
-  selectedFilterCategory = tab.dataset.category;
-  renderCategoryFilterTabs();
-  renderList();
-});
 
-quickAmountsEl.addEventListener('click', (e) => {
-  const btn = e.target.closest('.quick-btn');
-  if (!btn) return;
-  const add = Number(btn.dataset.add);
-  if (add === 0) {
-    amountInput.value = '';
-    return;
-  }
-  const current = Number(amountInput.value) || 0;
-  amountInput.value = current + add;
-});
+if (categoryFilterTabsEl) {
+  categoryFilterTabsEl.addEventListener('click', (e) => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    selectedFilterCategory = tab.dataset.category;
+    renderCategoryFilterTabs();
+    renderList();
+  });
+}
 
-statsBtn.addEventListener('click', () => {
-  renderStatsModal();
-  statsModal.classList.remove('hidden');
-});
+if (quickAmountsEl) {
+  quickAmountsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.quick-btn');
+    if (!btn) return;
+    const add = Number(btn.dataset.add);
+    if (add === 0) {
+      amountInput.value = '';
+      return;
+    }
+    const current = Number(amountInput.value) || 0;
+    amountInput.value = current + add;
+  });
+}
 
-closeStatsBtn.addEventListener('click', () => {
-  statsModal.classList.add('hidden');
-});
+if (sortDateBtn) {
+  sortDateBtn.addEventListener('click', () => {
+    if (sortBy === 'date') {
+      sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+    } else {
+      sortBy = 'date';
+      sortOrder = 'desc';
+    }
+    updateSortButtons();
+    renderList();
+  });
+}
 
-statsModal.addEventListener('click', (e) => {
-  if (e.target === statsModal) {
+if (sortAmountBtn) {
+  sortAmountBtn.addEventListener('click', () => {
+    if (sortBy === 'amount') {
+      sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+    } else {
+      sortBy = 'amount';
+      sortOrder = 'desc';
+    }
+    updateSortButtons();
+    renderList();
+  });
+}
+
+if (statsBtn && statsModal && closeStatsBtn) {
+  statsBtn.addEventListener('click', () => {
+    renderStatsModal();
+    statsModal.classList.remove('hidden');
+  });
+
+  closeStatsBtn.addEventListener('click', () => {
     statsModal.classList.add('hidden');
-  }
-});
+  });
+
+  statsModal.addEventListener('click', (e) => {
+    if (e.target === statsModal) {
+      statsModal.classList.add('hidden');
+    }
+  });
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

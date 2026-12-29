@@ -604,3 +604,34 @@ input[type="date"]::-webkit-date-and-time-value {
   font-size: 14px;
   padding: 20px 0;
 }
+
+/* 지출 내역 정렬 버튼 */
+.list-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sort-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.sort-btn {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sort-btn.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: #fff;
+}

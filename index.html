@@ -141,6 +141,10 @@
     <section class="list-section">
       <div class="list-header">
         <h2>지출 내역</h2>
+        <div class="sort-controls">
+            <button id="sortDateBtn" class="sort-btn active" type="button">날짜 ↓</button>
+            <button id="sortAmountBtn" class="sort-btn" type="button">금액 ↓</button>
+          </div>
         <div id="filterTabs" class="tabs"></div>
         <div id="categoryFilterTabs" class="tabs tabs-sub"></div>
       </div>
@@ -157,8 +161,8 @@
       <div id="statsBody" class="stats-body"></div>
     </div>
   </div>
-  
+
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>
