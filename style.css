@@ -20,7 +20,10 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   background: var(--bg);
   color: var(--text);
-  padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom));
+  padding:
+    max(12px, env(safe-area-inset-top))
+    clamp(14px, 4vw, 20px)
+    calc(28px + env(safe-area-inset-bottom));
 }
 
 .app {
@@ -101,7 +104,7 @@ body {
 }
 
 .remaining {
-  font-size: 30px;
+  font-size: clamp(26px, 7.5vw, 34px);
   font-weight: 800;
   margin: 6px 0 8px;
   letter-spacing: -0.5px;
@@ -159,7 +162,7 @@ body {
 }
 
 .split-value {
-  font-size: 17px;
+  font-size: clamp(15px, 4.3vw, 19px);
   font-weight: 800;
   margin-top: 2px;
 }
@@ -408,4 +411,12 @@ select {
 .hidden,
 [hidden] {
   display: none !important;
+}
+
+@media (max-width: 360px) {
+  .settings-grid,
+  .row-2,
+  .split-summary {
+    grid-template-columns: 1fr;
+  }
 }
