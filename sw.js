@@ -1,4 +1,4 @@
-const CACHE_NAME = 'passbook-v6';
+const CACHE_NAME = 'passbook-v7';
 const ASSETS = [
   './',
   './index.html',

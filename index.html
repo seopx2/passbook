@@ -20,6 +20,7 @@
         <p id="tripLabel" class="subtitle">여행 경비 기록</p>
       </div>
       <div class="header-actions">
+        <button id="statsBtn" class="icon-btn" type="button">요약</button>
         <button id="backupBtn" class="icon-btn" type="button">백업</button>
         <label class="icon-btn" for="restoreInput">복원</label>
         <input id="restoreInput" type="file" accept="application/json,.json" hidden />
@@ -92,6 +93,14 @@
           </label>
         </div>
 
+        <div class="quick-amounts" id="quickAmounts">
+          <button type="button" class="quick-btn" data-add="100">+100</button>
+          <button type="button" class="quick-btn" data-add="500">+500</button>
+          <button type="button" class="quick-btn" data-add="1000">+1,000</button>
+          <button type="button" class="quick-btn" data-add="5000">+5,000</button>
+          <button type="button" class="quick-btn clear" data-add="0">지우기</button>
+        </div>
+
         <label>
           내용 / 가게명
           <input id="titleInput" type="text" placeholder="예: 스시로, 블루씰, 유이레일" required />
@@ -133,11 +142,22 @@
       <div class="list-header">
         <h2>지출 내역</h2>
         <div id="filterTabs" class="tabs"></div>
+        <div id="categoryFilterTabs" class="tabs tabs-sub"></div>
       </div>
       <div id="expenseList" class="expense-list"></div>
     </section>
   </div>
 
+  <div id="statsModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>카테고리별 지출 요약</h3>
+        <button id="closeStatsBtn" class="text-btn" type="button">닫기</button>
+      </div>
+      <div id="statsBody" class="stats-body"></div>
+    </div>
+  </div>
+  
   <div id="toast" class="toast hidden"></div>
   <script src="./app.js"></script>
 </body>

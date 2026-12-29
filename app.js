@@ -14,6 +14,7 @@ let settings = normalizeSettings(loadJson(SETTINGS_KEY, {}));
 let selectedCategory = '식비';
 let selectedPayment = '카드';
 let selectedFilterDay = 'all';
+let selectedFilterCategory = 'all';
 
 const tripLabelEl = document.getElementById('tripLabel');
 const remainingKrwEl = document.getElementById('remainingKrw');
@@ -45,6 +46,11 @@ const submitBtn = document.getElementById('submitBtn');
 const cancelEditBtn = document.getElementById('cancelEditBtn');
 
 const filterTabsEl = document.getElementById('filterTabs');
+const quickAmountsEl = document.getElementById('quickAmounts');
+const statsBtn = document.getElementById('statsBtn');
+const statsModal = document.getElementById('statsModal');
+const closeStatsBtn = document.getElementById('closeStatsBtn');
+const statsBodyEl = document.getElementById('statsBody');
 const expenseListEl = document.getElementById('expenseList');
 const backupBtn = document.getElementById('backupBtn');
 const restoreInput = document.getElementById('restoreInput');
@@ -205,9 +211,80 @@ function renderFilterTabs() {
     .join('');
 }
 
+function renderCategoryFilterTabs() {
+  const uniqueCategories = [...new Set(expenses.map((item) => item.category))];
+  if (
+    selectedFilterCategory !== 'all' &&
+    !uniqueCategories.includes(selectedFilterCategory)
+  ) {
+    selectedFilterCategory = 'all';
+  }
+
+  const tabs = ['all', ...uniqueCategories];
+  categoryFilterTabsEl.innerHTML = tabs
+    .map((cat) => {
+      const label = cat === 'all' ? '전체' : escapeHtml(cat);
+      const active = selectedFilterCategory === cat ? 'active' : '';
+      return `<button type="button" class="tab ${active}" data-category="${escapeHtml(cat)}">${label}</button>`;
+    })
+    .join('');
+}
+
+function renderStatsModal() {
+  if (expenses.length === 0) {
+    statsBodyEl.innerHTML = '<div class="stats-empty">아직 기록된 지출이 없습니다.</div>';
+    return;
+  }
+
+  const totals = {};
+  let grandTotalJpy = 0;
+
+  expenses.forEach((item) => {
+    const jpy = Number(item.amountJpy);
+    totals[item.category] = (totals[item.category] || 0) + jpy;
+    grandTotalJpy += jpy;
+  });
+
+  const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  const grandTotalKrw = toKrw(grandTotalJpy);
+
+  const rowsHtml = sorted
+    .map(([category, jpy]) => {
+      const pct = grandTotalJpy > 0 ? (jpy / grandTotalJpy) * 100 : 0;
+      const pctText = pct < 10 ? pct.toFixed(1) : Math.round(pct);
+      return `
+        <div class="stats-row">
+          <div class="stats-row-top">
+            <div>
+              <span class="stats-cat">${escapeHtml(category)}</span>
+              <span class="stats-pct">${pctText}%</span>
+            </div>
+            <div class="stats-amount">¥${formatNum(jpy)} <span>(${formatNum(toKrw(jpy))}원)</span></div>
+          </div>
+          <div class="stats-bar">
+            <div class="stats-bar-fill" style="width: ${pct}%"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  statsBodyEl.innerHTML = `
+    <div class="stats-total">
+      총 지출 <strong>¥${formatNum(grandTotalJpy)}</strong> (약 ${formatNum(grandTotalKrw)}원)
+    </div>
+    ${rowsHtml}
+  `;
+}
+
 function renderList() {
   const filtered = expenses
-    .filter((item) => selectedFilterDay === 'all' || item.date === selectedFilterDay)
+    .filter((item) => {
+      const dayMatch = selectedFilterDay === 'all' || item.date === selectedFilterDay;
+      const catMatch =
+        selectedFilterCategory === 'all' || item.category === selectedFilterCategory;
+      return dayMatch && catMatch;
+    })
     .sort((a, b) => {
       if (a.date !== b.date) return b.date.localeCompare(a.date);
       return b.createdAt - a.createdAt;
@@ -255,6 +332,7 @@ function escapeHtml(str) {
 function render() {
   renderSummary();
   renderFilterTabs();
+  renderCategoryFilterTabs();
   renderList();
 }
 
@@ -448,6 +526,40 @@ filterTabsEl.addEventListener('click', (e) => {
 
 backupBtn.addEventListener('click', handleBackup);
 restoreInput.addEventListener('change', handleRestore);
+categoryFilterTabsEl.addEventListener('click', (e) => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  selectedFilterCategory = tab.dataset.category;
+  renderCategoryFilterTabs();
+  renderList();
+});
+
+quickAmountsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.quick-btn');
+  if (!btn) return;
+  const add = Number(btn.dataset.add);
+  if (add === 0) {
+    amountInput.value = '';
+    return;
+  }
+  const current = Number(amountInput.value) || 0;
+  amountInput.value = current + add;
+});
+
+statsBtn.addEventListener('click', () => {
+  renderStatsModal();
+  statsModal.classList.remove('hidden');
+});
+
+closeStatsBtn.addEventListener('click', () => {
+  statsModal.classList.add('hidden');
+});
+
+statsModal.addEventListener('click', (e) => {
+  if (e.target === statsModal) {
+    statsModal.classList.add('hidden');
+  }
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

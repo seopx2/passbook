@@ -457,3 +457,150 @@ input[type="date"]::-webkit-date-and-time-value {
     flex-direction: column;
   }
 }
+
+/* 빠른 금액 버튼 */
+.quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 12px;
+}
+
+.quick-btn {
+  flex: 1 1 auto;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quick-btn:active {
+  background: #e5e7eb;
+}
+
+.quick-btn.clear {
+  color: var(--danger);
+}
+
+/* 카테고리 필터 탭 (날짜 탭 아래) */
+.tabs-sub .tab {
+  font-size: 11.5px;
+  padding: 5px 10px;
+}
+
+.tabs-sub .tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* 카테고리별 요약 모달 */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 200;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 400px;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: var(--card);
+  border-radius: 18px;
+  padding: 18px 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.stats-total {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-total strong {
+  color: var(--text);
+}
+
+.stats-row {
+  margin-bottom: 12px;
+}
+
+.stats-row:last-child {
+  margin-bottom: 0;
+}
+
+.stats-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.stats-cat {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.stats-pct {
+  color: var(--primary);
+  font-weight: 700;
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+.stats-amount {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.stats-amount span {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stats-bar {
+  width: 100%;
+  height: 7px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.stats-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+}
+
+.stats-empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 20px 0;
+}
