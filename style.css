@@ -659,3 +659,88 @@ input[type="date"]::-webkit-date-and-time-value {
   border-color: var(--text);
   color: #fff;
 }
+
+/* 금액 통화 전환(¥ / ₩) 미니 버튼 */
+.amount-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.currency-mini-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.currency-chip {
+  border: 1px solid var(--border);
+  background: var(--chip-bg);
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.currency-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* 사전결제(원화) 요약 박스 */
+.split-box-wide {
+  margin-top: 8px;
+}
+
+.split-wide-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* 예산 요약 일렬 행 배치 (카드 / 현금 / 원화) */
+.budget-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.budget-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 12px;
+}
+
+.budget-name {
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.budget-remaining {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.budget-remaining.over {
+  color: var(--danger);
+}
+
+.budget-meta {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-align: right;
+}

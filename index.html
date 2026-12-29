@@ -41,18 +41,27 @@
         <div id="progressFill" class="progress-fill"></div>
       </div>
 
-      <div class="split-summary">
-        <div class="split-box">
-          <div class="split-label">카드 남음</div>
-          <div id="cardRemainingEl" class="split-value">350,000원</div>
-          <div id="cardSubEl" class="split-sub">사용 0원 / 예산 350,000원</div>
+      <div class="budget-rows">
+        <div class="budget-row">
+          <span class="budget-name">카드</span>
+          <span id="cardRemainingEl" class="budget-remaining">350,000원</span>
+          <span id="cardSpentEl" class="budget-meta">사용 0원</span>
+          <span id="cardBudgetEl" class="budget-meta">예산 350,000원</span>
         </div>
-        <div class="split-box">
-          <div class="split-label">현금 남음</div>
-          <div id="cashRemainingEl" class="split-value">150,000원</div>
-          <div id="cashSubEl" class="split-sub">사용 0원 / 예산 150,000원</div>
+        <div class="budget-row">
+          <span class="budget-name">현금</span>
+          <span id="cashRemainingEl" class="budget-remaining">150,000원</span>
+          <span id="cashSpentEl" class="budget-meta">사용 0원</span>
+          <span id="cashBudgetEl" class="budget-meta">예산 150,000원</span>
+        </div>
+        <div id="prepaidSummaryBox" class="budget-row hidden">
+          <span class="budget-name">원화</span>
+          <span id="prepaidRemainingEl" class="budget-remaining">0원</span>
+          <span id="prepaidSpentEl" class="budget-meta">사용 0원</span>
+          <span id="prepaidBudgetEl" class="budget-meta">예산 0원</span>
         </div>
       </div>
+      
 
       <div id="settingsPanel" class="settings-panel hidden">
         <label>
@@ -68,6 +77,10 @@
             현금 예산 (원)
             <input id="cashBudgetInput" type="number" inputmode="numeric" step="10000" />
           </label>
+          <label>
+            원화 예산 (원, 선택)
+          <input id="prepaidBudgetInput" type="number" inputmode="numeric" step="10000" placeholder="예: 200000" />
+        </label>
         </div>
         <label>
           100엔당 환율 (원)
@@ -88,7 +101,13 @@
             <input id="dateInput" type="date" required />
           </label>
           <label>
-            금액 (엔, ¥)
+            <span class="amount-label-row">
+              금액
+              <span id="currencyChips" class="currency-mini-group">
+                <button type="button" class="currency-chip active" data-value="JPY">¥</button>
+                <button type="button" class="currency-chip" data-value="KRW">₩</button>
+              </span>
+            </span>
             <input id="amountInput" type="number" inputmode="numeric" placeholder="예: 1200" required min="1" />
           </label>
         </div>
@@ -128,6 +147,7 @@
           <div id="paymentChips" class="chip-group">
             <button type="button" class="chip active" data-value="카드">카드</button>
             <button type="button" class="chip" data-value="현금">현금</button>
+            <button type="button" class="chip" data-value="사전결제">사전결제</button>
           </div>
         </div>
 

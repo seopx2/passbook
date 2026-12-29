@@ -6,6 +6,7 @@ const DEFAULT_SETTINGS = {
   tripName: '오키나와 여행',
   cardBudgetKrw: 350000,
   cashBudgetKrw: 150000,
+  prepaidBudgetKrw: 0,
   ratePer100: 820,
 };
 
@@ -13,27 +14,37 @@ let expenses = loadJson(STORAGE_KEY, []);
 let settings = normalizeSettings(loadJson(SETTINGS_KEY, {}));
 let selectedCategory = '식비';
 let selectedPayment = '카드';
+let selectedCurrency = 'JPY'; // 'JPY' | 'KRW'
 let selectedFilterDay = 'all';
 let selectedFilterCategory = 'all';
 let sortBy = 'default';
 let sortOrder = 'asc';
 
+const currencyChipsEl = document.getElementById('currencyChips');
 const tripLabelEl = document.getElementById('tripLabel');
 const remainingKrwEl = document.getElementById('remainingKrw');
 const spentKrwEl = document.getElementById('spentKrw');
 const spentJpyEl = document.getElementById('spentJpy');
 const totalBudgetTextEl = document.getElementById('totalBudgetText');
 const progressFillEl = document.getElementById('progressFill');
+
 const cardRemainingEl = document.getElementById('cardRemainingEl');
-const cardSubEl = document.getElementById('cardSubEl');
+const cardSpentEl = document.getElementById('cardSpentEl');
+const cardBudgetEl = document.getElementById('cardBudgetEl');
 const cashRemainingEl = document.getElementById('cashRemainingEl');
-const cashSubEl = document.getElementById('cashSubEl');
+const cashSpentEl = document.getElementById('cashSpentEl');
+const cashBudgetEl = document.getElementById('cashBudgetEl');
 
 const settingsToggleBtn = document.getElementById('settingsToggleBtn');
 const settingsPanel = document.getElementById('settingsPanel');
 const tripNameInput = document.getElementById('tripNameInput');
 const cardBudgetInput = document.getElementById('cardBudgetInput');
 const cashBudgetInput = document.getElementById('cashBudgetInput');
+const prepaidBudgetInput = document.getElementById('prepaidBudgetInput');
+const prepaidSummaryBox = document.getElementById('prepaidSummaryBox');
+const prepaidRemainingEl = document.getElementById('prepaidRemainingEl');
+const prepaidSpentEl = document.getElementById('prepaidSpentEl');
+const prepaidBudgetEl = document.getElementById('prepaidBudgetEl');
 const rateInput = document.getElementById('rateInput');
 const saveSettingsBtn = document.getElementById('saveSettingsBtn');
 
@@ -80,7 +91,34 @@ function normalizeSettings(raw) {
 }
 
 function normalizePayment(payment) {
-  return payment === '현금' ? '현금' : '카드';
+  if (payment === '현금') return '현금';
+  if (payment === '사전결제') return '사전결제';
+  return '카드';
+}
+
+function getItemCurrency(item) {
+  return item.currency === 'KRW' ? 'KRW' : 'JPY';
+}
+
+function getItemKrw(item) {
+  if (getItemCurrency(item) === 'KRW') {
+    return Number(item.amountKrw ?? item.amount ?? 0);
+  }
+  return toKrw(Number(item.amountJpy ?? item.amount ?? 0));
+}
+
+function getItemJpy(item) {
+  if (getItemCurrency(item) === 'KRW') return 0;
+  return Number(item.amountJpy ?? item.amount ?? 0);
+}
+
+function setActiveCurrency(currency) {
+  selectedCurrency = currency === 'KRW' ? 'KRW' : 'JPY';
+  if (!currencyChipsEl) return;
+  currencyChipsEl.querySelectorAll('.currency-chip').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.value === selectedCurrency);
+  });
+  amountInput.placeholder = selectedCurrency === 'KRW' ? '예: 54900' : '예: 1200';
 }
 
 function saveData() {
@@ -148,6 +186,7 @@ function resetForm() {
   titleInput.value = '';
   selectedCategory = '식비';
   selectedPayment = '카드';
+  setActiveCurrency('JPY');
   setActiveChip('categoryChips', selectedCategory);
   setActiveChip('paymentChips', selectedPayment);
   toggleCustomCategoryInput(false, '');
@@ -162,16 +201,22 @@ function renderSummary() {
 
   let cardSpentKrw = 0;
   let cashSpentKrw = 0;
+  let prepaidSpentKrw = 0;
   let totalJpy = 0;
 
   expenses.forEach((item) => {
-    const jpy = Number(item.amountJpy);
-    const krw = toKrw(jpy);
-    totalJpy += jpy;
-    if (normalizePayment(item.payment) === '현금') {
+    const payment = normalizePayment(item.payment);
+    const krw = getItemKrw(item);
+    const jpy = getItemJpy(item);
+
+    if (payment === '사전결제') {
+      prepaidSpentKrw += krw;
+    } else if (payment === '현금') {
       cashSpentKrw += krw;
+      totalJpy += jpy;
     } else {
       cardSpentKrw += krw;
+      totalJpy += jpy;
     }
   });
 
@@ -192,11 +237,25 @@ function renderSummary() {
 
   cardRemainingEl.textContent = `${formatNum(cardRemaining)}원`;
   cardRemainingEl.classList.toggle('over', cardRemaining < 0);
-  cardSubEl.textContent = `사용 ${formatNum(cardSpentKrw)}원 / 예산 ${formatNum(cardBudget)}원`;
+  if (cardSpentEl) cardSpentEl.textContent = `사용 ${formatNum(cardSpentKrw)}원`;
+  if (cardBudgetEl) cardBudgetEl.textContent = `예산 ${formatNum(cardBudget)}원`;
 
   cashRemainingEl.textContent = `${formatNum(cashRemaining)}원`;
   cashRemainingEl.classList.toggle('over', cashRemaining < 0);
-  cashSubEl.textContent = `사용 ${formatNum(cashSpentKrw)}원 / 예산 ${formatNum(cashBudget)}원`;
+  if (cashSpentEl) cashSpentEl.textContent = `사용 ${formatNum(cashSpentKrw)}원`;
+  if (cashBudgetEl) cashBudgetEl.textContent = `예산 ${formatNum(cashBudget)}원`;
+
+  const prepaidBudget = Number(settings.prepaidBudgetKrw) || 0;
+  const prepaidRemaining = prepaidBudget - prepaidSpentKrw;
+
+  if (prepaidSummaryBox && prepaidRemainingEl && prepaidSpentEl && prepaidBudgetEl) {
+    const showPrepaid = prepaidBudget > 0 || prepaidSpentKrw > 0;
+    prepaidSummaryBox.classList.toggle('hidden', !showPrepaid);
+    prepaidRemainingEl.textContent = `${formatNum(prepaidRemaining)}원`;
+    prepaidRemainingEl.classList.toggle('over', prepaidRemaining < 0);
+    prepaidSpentEl.textContent = `사용 ${formatNum(prepaidSpentKrw)}원`;
+    prepaidBudgetEl.textContent = `예산 ${formatNum(prepaidBudget)}원`;
+  }
 }
 
 function renderFilterTabs() {
@@ -256,21 +315,26 @@ function renderStatsModal() {
     return;
   }
 
-  const totals = {};
-  let grandTotalJpy = 0;
+  const totalsKrw = {};
+  let localTotalKrw = 0;
+  let prepaidTotalKrw = 0;
 
   expenses.forEach((item) => {
-    const jpy = Number(item.amountJpy);
-    totals[item.category] = (totals[item.category] || 0) + jpy;
-    grandTotalJpy += jpy;
+    const krw = getItemKrw(item);
+    totalsKrw[item.category] = (totalsKrw[item.category] || 0) + krw;
+    if (normalizePayment(item.payment) === '사전결제') {
+      prepaidTotalKrw += krw;
+    } else {
+      localTotalKrw += krw;
+    }
   });
 
-  const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-  const grandTotalKrw = toKrw(grandTotalJpy);
+  const grandTotalKrw = localTotalKrw + prepaidTotalKrw;
+  const sorted = Object.entries(totalsKrw).sort((a, b) => b[1] - a[1]);
 
   const rowsHtml = sorted
-    .map(([category, jpy]) => {
-      const pct = grandTotalJpy > 0 ? (jpy / grandTotalJpy) * 100 : 0;
+    .map(([category, krw]) => {
+      const pct = grandTotalKrw > 0 ? (krw / grandTotalKrw) * 100 : 0;
       const pctText = pct < 10 ? pct.toFixed(1) : Math.round(pct);
       return `
         <div class="stats-row">
@@ -279,7 +343,7 @@ function renderStatsModal() {
               <span class="stats-cat">${escapeHtml(category)}</span>
               <span class="stats-pct">${pctText}%</span>
             </div>
-            <div class="stats-amount">¥${formatNum(jpy)} <span>(${formatNum(toKrw(jpy))}원)</span></div>
+            <div class="stats-amount">${formatNum(krw)}원</div>
           </div>
           <div class="stats-bar">
             <div class="stats-bar-fill" style="width: ${pct}%"></div>
@@ -291,7 +355,8 @@ function renderStatsModal() {
 
   statsBodyEl.innerHTML = `
     <div class="stats-total">
-      총 지출 <strong>¥${formatNum(grandTotalJpy)}</strong> (약 ${formatNum(grandTotalKrw)}원)
+      총 여행경비 <strong>${formatNum(grandTotalKrw)}원</strong><br/>
+      <span style="font-size:12px;">현지 ${formatNum(localTotalKrw)}원 · 사전결제 ${formatNum(prepaidTotalKrw)}원</span>
     </div>
     ${rowsHtml}
   `;
@@ -320,7 +385,7 @@ function renderList() {
     })
     .sort((a, b) => {
       if (sortBy === 'amount') {
-        const diff = Number(a.amountJpy) - Number(b.amountJpy);
+        const diff = getItemKrw(a) - getItemKrw(b);
         if (diff !== 0) return sortOrder === 'asc' ? diff : -diff;
         return (a.createdAt || 0) - (b.createdAt || 0);
       }
@@ -338,8 +403,13 @@ function renderList() {
   expenseListEl.innerHTML = filtered
     .map((item) => {
       const displayDate = formatShortDate(item.date);
-      const krw = toKrw(item.amountJpy);
+      const isKrw = getItemCurrency(item) === 'KRW';
+      const krw = getItemKrw(item);
+      const jpy = getItemJpy(item);
       const paymentLabel = normalizePayment(item.payment);
+      const mainAmountText = isKrw ? `${formatNum(krw)}원` : `¥${formatNum(jpy)}`;
+      const subAmountText = isKrw ? '원화 결제' : `약 ${formatNum(krw)}원`;
+
       return `
         <article class="expense-item">
           <div class="item-main">
@@ -347,8 +417,8 @@ function renderList() {
             <div class="item-meta">${displayDate} · ${escapeHtml(item.category)} · ${paymentLabel}</div>
           </div>
           <div class="item-right">
-            <div class="item-jpy">¥${formatNum(item.amountJpy)}</div>
-            <div class="item-krw">약 ${formatNum(krw)}원</div>
+            <div class="item-jpy">${mainAmountText}</div>
+            <div class="item-krw">${subAmountText}</div>
             <div class="item-actions">
               <button class="mini-btn" type="button" data-action="edit" data-id="${item.id}">수정</button>
               <button class="mini-btn delete" type="button" data-action="delete" data-id="${item.id}">삭제</button>
@@ -446,6 +516,7 @@ settingsToggleBtn.addEventListener('click', () => {
   tripNameInput.value = settings.tripName || '';
   cardBudgetInput.value = settings.cardBudgetKrw;
   cashBudgetInput.value = settings.cashBudgetKrw;
+  if (prepaidBudgetInput) prepaidBudgetInput.value = settings.prepaidBudgetKrw || 0;
   rateInput.value = settings.ratePer100;
   settingsPanel.classList.toggle('hidden');
 });
@@ -453,12 +524,15 @@ settingsToggleBtn.addEventListener('click', () => {
 saveSettingsBtn.addEventListener('click', () => {
   const nextCard = Number(cardBudgetInput.value);
   const nextCash = Number(cashBudgetInput.value);
+  const nextPrepaid = prepaidBudgetInput ? Number(prepaidBudgetInput.value) || 0 : 0;
   const nextRate = Number(rateInput.value);
-  if (nextCard >= 0 && nextCash >= 0 && nextRate > 0) {
+
+  if (nextCard >= 0 && nextCash >= 0 && nextPrepaid >= 0 && nextRate > 0) {
     settings = {
       tripName: tripNameInput.value.trim() || '여행 경비 기록',
       cardBudgetKrw: nextCard,
       cashBudgetKrw: nextCash,
+      prepaidBudgetKrw: nextPrepaid,
       ratePer100: nextRate,
     };
     saveData();
@@ -476,14 +550,24 @@ bindChipGroup('paymentChips', (val) => (selectedPayment = val));
 
 expenseForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const amountJpy = Number(amountInput.value);
+  const amountValue = Number(amountInput.value);
   const title = titleInput.value.trim();
-  if (!amountJpy || !title) return;
+  if (!amountValue || !title) return;
 
   const finalCategory =
     selectedCategory === '기타'
       ? customCategoryInput.value.trim() || '기타'
       : selectedCategory;
+
+  const entryFields = {
+    date: dateInput.value,
+    title,
+    currency: selectedCurrency,
+    amountJpy: selectedCurrency === 'JPY' ? amountValue : 0,
+    amountKrw: selectedCurrency === 'KRW' ? amountValue : 0,
+    category: finalCategory,
+    payment: selectedPayment,
+  };
 
   const editId = editIdInput.value;
   if (editId) {
@@ -491,22 +575,14 @@ expenseForm.addEventListener('submit', (e) => {
     if (idx !== -1) {
       expenses[idx] = {
         ...expenses[idx],
-        date: dateInput.value,
-        title,
-        amountJpy,
-        category: finalCategory,
-        payment: selectedPayment,
+        ...entryFields,
       };
     }
     showToast('지출을 수정했습니다.');
   } else {
     expenses.push({
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      date: dateInput.value,
-      title,
-      amountJpy,
-      category: finalCategory,
-      payment: selectedPayment,
+      ...entryFields,
       createdAt: Date.now(),
     });
     showToast('지출을 저장했습니다.');
@@ -534,7 +610,11 @@ expenseListEl.addEventListener('click', (e) => {
     if (!target) return;
     editIdInput.value = target.id;
     dateInput.value = target.date;
-    amountInput.value = target.amountJpy;
+
+    const itemCurrency = getItemCurrency(target);
+    setActiveCurrency(itemCurrency);
+    amountInput.value = itemCurrency === 'KRW' ? getItemKrw(target) : getItemJpy(target);
+
     titleInput.value = target.title;
 
     if (PRESET_CATEGORIES.includes(target.category)) {
@@ -596,11 +676,11 @@ if (sortAmountBtn) {
   sortAmountBtn.addEventListener('click', () => {
     if (sortBy !== 'amount') {
       sortBy = 'amount';
-      sortOrder = 'desc'; // 1번째 클릭: 금액 ↓
+      sortOrder = 'desc';
     } else if (sortOrder === 'desc') {
-      sortOrder = 'asc';  // 2번째 클릭: 금액 ↑
+      sortOrder = 'asc';
     } else {
-      sortBy = 'default'; // 3번째 클릭: 기본(날짜 오름차순) 복귀
+      sortBy = 'default';
       sortOrder = 'asc';
     }
     updateSortButtons();
@@ -622,6 +702,14 @@ if (statsBtn && statsModal && closeStatsBtn) {
     if (e.target === statsModal) {
       statsModal.classList.add('hidden');
     }
+  });
+}
+
+if (currencyChipsEl) {
+  currencyChipsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.currency-chip');
+    if (!btn) return;
+    setActiveCurrency(btn.dataset.value);
   });
 }
 
