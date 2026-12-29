@@ -1,16 +1,18 @@
 const STORAGE_KEY = 'passbook_expenses_v1';
 const SETTINGS_KEY = 'passbook_settings_v1';
+const PRESET_CATEGORIES = ['식비', '간식', '교통', '쇼핑', '기타'];
 
 const DEFAULT_SETTINGS = {
   tripName: '오키나와 여행',
-  budgetKrw: 500000,
+  cardBudgetKrw: 350000,
+  cashBudgetKrw: 150000,
   ratePer100: 820,
 };
 
 let expenses = loadJson(STORAGE_KEY, []);
-let settings = { ...DEFAULT_SETTINGS, ...loadJson(SETTINGS_KEY, {}) };
+let settings = normalizeSettings(loadJson(SETTINGS_KEY, {}));
 let selectedCategory = '식비';
-let selectedPayment = '토스카드';
+let selectedPayment = '카드';
 let selectedFilterDay = 'all';
 
 const tripLabelEl = document.getElementById('tripLabel');
@@ -19,11 +21,16 @@ const spentKrwEl = document.getElementById('spentKrw');
 const spentJpyEl = document.getElementById('spentJpy');
 const totalBudgetTextEl = document.getElementById('totalBudgetText');
 const progressFillEl = document.getElementById('progressFill');
+const cardRemainingEl = document.getElementById('cardRemainingEl');
+const cardSubEl = document.getElementById('cardSubEl');
+const cashRemainingEl = document.getElementById('cashRemainingEl');
+const cashSubEl = document.getElementById('cashSubEl');
 
 const settingsToggleBtn = document.getElementById('settingsToggleBtn');
 const settingsPanel = document.getElementById('settingsPanel');
 const tripNameInput = document.getElementById('tripNameInput');
-const budgetInput = document.getElementById('budgetInput');
+const cardBudgetInput = document.getElementById('cardBudgetInput');
+const cashBudgetInput = document.getElementById('cashBudgetInput');
 const rateInput = document.getElementById('rateInput');
 const saveSettingsBtn = document.getElementById('saveSettingsBtn');
 
@@ -33,6 +40,7 @@ const editIdInput = document.getElementById('editId');
 const dateInput = document.getElementById('dateInput');
 const amountInput = document.getElementById('amountInput');
 const titleInput = document.getElementById('titleInput');
+const customCategoryInput = document.getElementById('customCategoryInput');
 const submitBtn = document.getElementById('submitBtn');
 const cancelEditBtn = document.getElementById('cancelEditBtn');
 
@@ -49,6 +57,20 @@ function loadJson(key, fallback) {
   } catch {
     return fallback;
   }
+}
+
+function normalizeSettings(raw) {
+  const merged = { ...DEFAULT_SETTINGS, ...(raw || {}) };
+  // 이전 버전(budgetKrw 단일 설정) 백업 호환
+  if (raw && raw.cardBudgetKrw == null && raw.cashBudgetKrw == null && raw.budgetKrw != null) {
+    merged.cardBudgetKrw = Number(raw.budgetKrw) || 0;
+    merged.cashBudgetKrw = 0;
+  }
+  return merged;
+}
+
+function normalizePayment(payment) {
+  return payment === '현금' ? '현금' : '카드';
 }
 
 function saveData() {
@@ -91,6 +113,12 @@ function setActiveChip(containerId, value) {
   });
 }
 
+function toggleCustomCategoryInput(show, value = '') {
+  customCategoryInput.classList.toggle('hidden', !show);
+  customCategoryInput.value = value;
+  if (show && !value) customCategoryInput.focus();
+}
+
 function bindChipGroup(containerId, onSelect) {
   document.getElementById(containerId).addEventListener('click', (e) => {
     const btn = e.target.closest('.chip');
@@ -109,26 +137,56 @@ function resetForm() {
   amountInput.value = '';
   titleInput.value = '';
   selectedCategory = '식비';
-  selectedPayment = '토스카드';
+  selectedPayment = '카드';
   setActiveChip('categoryChips', selectedCategory);
   setActiveChip('paymentChips', selectedPayment);
+  toggleCustomCategoryInput(false, '');
 }
 
 function renderSummary() {
   tripLabelEl.textContent = settings.tripName || '여행 경비 기록';
-  const totalJpy = expenses.reduce((sum, item) => sum + Number(item.amountJpy), 0);
-  const totalKrw = expenses.reduce((sum, item) => sum + toKrw(item.amountJpy), 0);
-  const remaining = settings.budgetKrw - totalKrw;
-  const pct = settings.budgetKrw > 0 ? Math.min(100, (totalKrw / settings.budgetKrw) * 100) : 0;
 
-  remainingKrwEl.textContent = `${formatNum(remaining)}원`;
-  remainingKrwEl.classList.toggle('over', remaining < 0);
-  spentKrwEl.textContent = `${formatNum(totalKrw)}원`;
+  const cardBudget = Number(settings.cardBudgetKrw) || 0;
+  const cashBudget = Number(settings.cashBudgetKrw) || 0;
+  const totalBudget = cardBudget + cashBudget;
+
+  let cardSpentKrw = 0;
+  let cashSpentKrw = 0;
+  let totalJpy = 0;
+
+  expenses.forEach((item) => {
+    const jpy = Number(item.amountJpy);
+    const krw = toKrw(jpy);
+    totalJpy += jpy;
+    if (normalizePayment(item.payment) === '현금') {
+      cashSpentKrw += krw;
+    } else {
+      cardSpentKrw += krw;
+    }
+  });
+
+  const totalSpentKrw = cardSpentKrw + cashSpentKrw;
+  const totalRemaining = totalBudget - totalSpentKrw;
+  const cardRemaining = cardBudget - cardSpentKrw;
+  const cashRemaining = cashBudget - cashSpentKrw;
+  const pct = totalBudget > 0 ? Math.min(100, (totalSpentKrw / totalBudget) * 100) : 0;
+
+  remainingKrwEl.textContent = `${formatNum(totalRemaining)}원`;
+  remainingKrwEl.classList.toggle('over', totalRemaining < 0);
+  spentKrwEl.textContent = `${formatNum(totalSpentKrw)}원`;
   spentJpyEl.textContent = `¥${formatNum(totalJpy)}`;
-  totalBudgetTextEl.textContent = `${formatNum(settings.budgetKrw)}원`;
+  totalBudgetTextEl.textContent = `${formatNum(totalBudget)}원`;
 
   progressFillEl.style.width = `${pct}%`;
-  progressFillEl.classList.toggle('over', remaining < 0);
+  progressFillEl.classList.toggle('over', totalRemaining < 0);
+
+  cardRemainingEl.textContent = `${formatNum(cardRemaining)}원`;
+  cardRemainingEl.classList.toggle('over', cardRemaining < 0);
+  cardSubEl.textContent = `사용 ${formatNum(cardSpentKrw)}원 / 예산 ${formatNum(cardBudget)}원`;
+
+  cashRemainingEl.textContent = `${formatNum(cashRemaining)}원`;
+  cashRemainingEl.classList.toggle('over', cashRemaining < 0);
+  cashSubEl.textContent = `사용 ${formatNum(cashSpentKrw)}원 / 예산 ${formatNum(cashBudget)}원`;
 }
 
 function renderFilterTabs() {
@@ -164,11 +222,12 @@ function renderList() {
     .map((item) => {
       const displayDate = formatShortDate(item.date);
       const krw = toKrw(item.amountJpy);
+      const paymentLabel = normalizePayment(item.payment);
       return `
         <article class="expense-item">
           <div class="item-main">
             <div class="item-title">${escapeHtml(item.title)}</div>
-            <div class="item-meta">${displayDate} · ${item.category} · ${item.payment}</div>
+            <div class="item-meta">${displayDate} · ${escapeHtml(item.category)} · ${paymentLabel}</div>
           </div>
           <div class="item-right">
             <div class="item-jpy">¥${formatNum(item.amountJpy)}</div>
@@ -248,7 +307,7 @@ function handleRestore(e) {
         expenses = parsed;
       } else if (parsed && Array.isArray(parsed.expenses)) {
         expenses = parsed.expenses;
-        if (parsed.settings) settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+        if (parsed.settings) settings = normalizeSettings(parsed.settings);
       } else {
         throw new Error('Invalid format');
       }
@@ -266,18 +325,21 @@ function handleRestore(e) {
 
 settingsToggleBtn.addEventListener('click', () => {
   tripNameInput.value = settings.tripName || '';
-  budgetInput.value = settings.budgetKrw;
+  cardBudgetInput.value = settings.cardBudgetKrw;
+  cashBudgetInput.value = settings.cashBudgetKrw;
   rateInput.value = settings.ratePer100;
   settingsPanel.classList.toggle('hidden');
 });
 
 saveSettingsBtn.addEventListener('click', () => {
-  const nextBudget = Number(budgetInput.value);
+  const nextCard = Number(cardBudgetInput.value);
+  const nextCash = Number(cashBudgetInput.value);
   const nextRate = Number(rateInput.value);
-  if (nextBudget > 0 && nextRate > 0) {
+  if (nextCard >= 0 && nextCash >= 0 && nextRate > 0) {
     settings = {
       tripName: tripNameInput.value.trim() || '여행 경비 기록',
-      budgetKrw: nextBudget,
+      cardBudgetKrw: nextCard,
+      cashBudgetKrw: nextCash,
       ratePer100: nextRate,
     };
     saveData();
@@ -287,7 +349,10 @@ saveSettingsBtn.addEventListener('click', () => {
   }
 });
 
-bindChipGroup('categoryChips', (val) => (selectedCategory = val));
+bindChipGroup('categoryChips', (val) => {
+  selectedCategory = val;
+  toggleCustomCategoryInput(val === '기타', val === '기타' ? customCategoryInput.value : '');
+});
 bindChipGroup('paymentChips', (val) => (selectedPayment = val));
 
 expenseForm.addEventListener('submit', (e) => {
@@ -295,6 +360,11 @@ expenseForm.addEventListener('submit', (e) => {
   const amountJpy = Number(amountInput.value);
   const title = titleInput.value.trim();
   if (!amountJpy || !title) return;
+
+  const finalCategory =
+    selectedCategory === '기타'
+      ? customCategoryInput.value.trim() || '기타'
+      : selectedCategory;
 
   const editId = editIdInput.value;
   if (editId) {
@@ -305,7 +375,7 @@ expenseForm.addEventListener('submit', (e) => {
         date: dateInput.value,
         title,
         amountJpy,
-        category: selectedCategory,
+        category: finalCategory,
         payment: selectedPayment,
       };
     }
@@ -316,7 +386,7 @@ expenseForm.addEventListener('submit', (e) => {
       date: dateInput.value,
       title,
       amountJpy,
-      category: selectedCategory,
+      category: finalCategory,
       payment: selectedPayment,
       createdAt: Date.now(),
     });
@@ -347,10 +417,20 @@ expenseListEl.addEventListener('click', (e) => {
     dateInput.value = target.date;
     amountInput.value = target.amountJpy;
     titleInput.value = target.title;
-    selectedCategory = target.category;
-    selectedPayment = target.payment;
-    setActiveChip('categoryChips', selectedCategory);
+
+    if (PRESET_CATEGORIES.includes(target.category)) {
+      selectedCategory = target.category;
+      setActiveChip('categoryChips', selectedCategory);
+      toggleCustomCategoryInput(selectedCategory === '기타', '');
+    } else {
+      selectedCategory = '기타';
+      setActiveChip('categoryChips', '기타');
+      toggleCustomCategoryInput(true, target.category);
+    }
+
+    selectedPayment = normalizePayment(target.payment);
     setActiveChip('paymentChips', selectedPayment);
+
     formTitle.textContent = '지출 수정';
     submitBtn.textContent = '수정 완료';
     cancelEditBtn.classList.remove('hidden');
