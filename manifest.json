@@ -8,9 +8,9 @@
   "lang": "ko",
   "icons": [
     {
-      "src": "./icon.PNG",
+      "src": "./icon.jpg",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/jpeg"
     }
   ]
 }
