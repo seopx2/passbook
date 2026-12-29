@@ -27,7 +27,7 @@
 
     <section class="summary-card">
       <div class="summary-top">
-        <span class="label">남은 예산</span>
+        <span class="label">남은 예산 (카드 + 현금)</span>
         <button id="settingsToggleBtn" class="text-btn" type="button">여행/예산 설정</button>
       </div>
       <div id="remainingKrw" class="remaining">500,000원</div>
@@ -39,6 +39,19 @@
         <div id="progressFill" class="progress-fill"></div>
       </div>
 
+      <div class="split-summary">
+        <div class="split-box">
+          <div class="split-label">카드 남음</div>
+          <div id="cardRemainingEl" class="split-value">350,000원</div>
+          <div id="cardSubEl" class="split-sub">사용 0원 / 예산 350,000원</div>
+        </div>
+        <div class="split-box">
+          <div class="split-label">현금 남음</div>
+          <div id="cashRemainingEl" class="split-value">150,000원</div>
+          <div id="cashSubEl" class="split-sub">사용 0원 / 예산 150,000원</div>
+        </div>
+      </div>
+
       <div id="settingsPanel" class="settings-panel hidden">
         <label>
           여행 이름 (선택)
@@ -46,14 +59,18 @@
         </label>
         <div class="settings-grid">
           <label>
-            총 예산 (원)
-            <input id="budgetInput" type="number" inputmode="numeric" step="10000" />
+            카드 예산 (원)
+            <input id="cardBudgetInput" type="number" inputmode="numeric" step="10000" />
           </label>
           <label>
-            100엔당 환율 (원)
-            <input id="rateInput" type="number" inputmode="decimal" step="1" />
+            현금 예산 (원)
+            <input id="cashBudgetInput" type="number" inputmode="numeric" step="10000" />
           </label>
         </div>
+        <label>
+          100엔당 환율 (원)
+          <input id="rateInput" type="number" inputmode="decimal" step="1" />
+        </label>
         <button id="saveSettingsBtn" class="secondary-btn" type="button">설정 저장</button>
       </div>
     </section>
@@ -88,12 +105,18 @@
             <button type="button" class="chip" data-value="쇼핑">쇼핑</button>
             <button type="button" class="chip" data-value="기타">기타</button>
           </div>
+          <input
+            id="customCategoryInput"
+            class="custom-category hidden"
+            type="text"
+            placeholder="카테고리를 직접 입력하세요 (예: 입장료, 약국)"
+          />
         </div>
 
         <div class="field-group">
           <span class="field-label">결제수단</span>
           <div id="paymentChips" class="chip-group">
-            <button type="button" class="chip active" data-value="토스카드">토스카드</button>
+            <button type="button" class="chip active" data-value="카드">카드</button>
             <button type="button" class="chip" data-value="현금">현금</button>
           </div>
         </div>
