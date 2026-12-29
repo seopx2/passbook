@@ -138,6 +138,10 @@ function toKrw(jpy) {
   return Math.round((Number(jpy) * settings.ratePer100) / 100);
 }
 
+function toJpy(krw) {
+  return Math.round((Number(krw) * 100) / settings.ratePer100);
+}
+
 function formatNum(num) {
   return Number(num).toLocaleString('ko-KR');
 }
@@ -226,7 +230,9 @@ function renderSummary() {
   const cashRemaining = cashBudget - cashSpentKrw;
   const pct = totalBudget > 0 ? Math.min(100, (totalSpentKrw / totalBudget) * 100) : 0;
 
-  remainingKrwEl.textContent = `${formatNum(totalRemaining)}원`;
+  const totalRemainingJpy = toJpy(totalRemaining);
+
+  remainingKrwEl.innerHTML = `¥${formatNum(totalRemainingJpy)}<span class="remaining-sub-krw">약 ${formatNum(totalRemaining)}원</span>`;
   remainingKrwEl.classList.toggle('over', totalRemaining < 0);
   spentKrwEl.textContent = `${formatNum(totalSpentKrw)}원`;
   spentJpyEl.textContent = `¥${formatNum(totalJpy)}`;
@@ -235,12 +241,15 @@ function renderSummary() {
   progressFillEl.style.width = `${pct}%`;
   progressFillEl.classList.toggle('over', totalRemaining < 0);
 
-  cardRemainingEl.textContent = `${formatNum(cardRemaining)}원`;
+  const cardRemainingJpy = toJpy(cardRemaining);
+  const cashRemainingJpy = toJpy(cashRemaining);
+
+  cardRemainingEl.innerHTML = `¥${formatNum(cardRemainingJpy)}<span class="budget-sub-krw">약 ${formatNum(cardRemaining)}원</span>`;
   cardRemainingEl.classList.toggle('over', cardRemaining < 0);
   if (cardSpentEl) cardSpentEl.textContent = `사용 ${formatNum(cardSpentKrw)}원`;
   if (cardBudgetEl) cardBudgetEl.textContent = `예산 ${formatNum(cardBudget)}원`;
 
-  cashRemainingEl.textContent = `${formatNum(cashRemaining)}원`;
+  cashRemainingEl.innerHTML = `¥${formatNum(cashRemainingJpy)}<span class="budget-sub-krw">약 ${formatNum(cashRemaining)}원</span>`;
   cashRemainingEl.classList.toggle('over', cashRemaining < 0);
   if (cashSpentEl) cashSpentEl.textContent = `사용 ${formatNum(cashSpentKrw)}원`;
   if (cashBudgetEl) cashBudgetEl.textContent = `예산 ${formatNum(cashBudget)}원`;
