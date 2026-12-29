@@ -15,8 +15,8 @@ let selectedCategory = '식비';
 let selectedPayment = '카드';
 let selectedFilterDay = 'all';
 let selectedFilterCategory = 'all';
-let sortBy = 'date';
-let sortOrder = 'desc';
+let sortBy = 'default';
+let sortOrder = 'asc';
 
 const tripLabelEl = document.getElementById('tripLabel');
 const remainingKrwEl = document.getElementById('remainingKrw');
@@ -47,7 +47,6 @@ const customCategoryInput = document.getElementById('customCategoryInput');
 const submitBtn = document.getElementById('submitBtn');
 const cancelEditBtn = document.getElementById('cancelEditBtn');
 
-const sortDateBtn = document.getElementById('sortDateBtn');
 const sortAmountBtn = document.getElementById('sortAmountBtn');
 const filterTabsEl = document.getElementById('filterTabs');
 const categoryFilterTabsEl = document.getElementById('categoryFilterTabs');
@@ -217,15 +216,31 @@ function renderFilterTabs() {
 }
 
 function renderCategoryFilterTabs() {
-  const uniqueCategories = [...new Set(expenses.map((item) => item.category))];
+  const fixedOrder = ['식비', '간식', '교통', '쇼핑'];
+
+  // 저장된 순서대로 중복 없는 카테고리 목록 뽑기
+  const orderedExpenses = [...expenses].sort(
+    (a, b) => (a.createdAt || 0) - (b.createdAt || 0)
+  );
+  const uniqueCategories = [
+    ...new Set(orderedExpenses.map((item) => item.category)),
+  ];
+
+  // 1) 고정 순서(식비, 간식, 교통, 쇼핑) 중 실제 기록이 있는 것만 먼저 배치
+  const presetTabs = fixedOrder.filter((cat) => uniqueCategories.includes(cat));
+  // 2) 나머지(기타로 직접 입력한 카테고리 등)는 저장한 순서대로 뒤에 붙이기
+  const customTabs = uniqueCategories.filter((cat) => !fixedOrder.includes(cat));
+
+  const sortedCategories = [...presetTabs, ...customTabs];
+
   if (
     selectedFilterCategory !== 'all' &&
-    !uniqueCategories.includes(selectedFilterCategory)
+    !sortedCategories.includes(selectedFilterCategory)
   ) {
     selectedFilterCategory = 'all';
   }
 
-  const tabs = ['all', ...uniqueCategories];
+  const tabs = ['all', ...sortedCategories];
   categoryFilterTabsEl.innerHTML = tabs
     .map((cat) => {
       const label = cat === 'all' ? '전체' : escapeHtml(cat);
@@ -283,16 +298,16 @@ function renderStatsModal() {
 }
 
 function updateSortButtons() {
-  if (!sortDateBtn || !sortAmountBtn) return;
+  if (!sortAmountBtn) return;
 
-  const dateArrow = sortBy === 'date' ? (sortOrder === 'desc' ? ' ↓' : ' ↑') : '';
-  const amountArrow = sortBy === 'amount' ? (sortOrder === 'desc' ? ' ↓' : ' ↑') : '';
-
-  sortDateBtn.textContent = `날짜${dateArrow}`;
-  sortAmountBtn.textContent = `금액${amountArrow}`;
-
-  sortDateBtn.classList.toggle('active', sortBy === 'date');
-  sortAmountBtn.classList.toggle('active', sortBy === 'amount');
+  if (sortBy === 'amount') {
+    const arrow = sortOrder === 'desc' ? ' ↓' : ' ↑';
+    sortAmountBtn.textContent = `금액${arrow}`;
+    sortAmountBtn.classList.add('active');
+  } else {
+    sortAmountBtn.textContent = '금액';
+    sortAmountBtn.classList.remove('active');
+  }
 }
 
 function renderList() {
@@ -307,12 +322,12 @@ function renderList() {
       if (sortBy === 'amount') {
         const diff = Number(a.amountJpy) - Number(b.amountJpy);
         if (diff !== 0) return sortOrder === 'asc' ? diff : -diff;
-        return b.createdAt - a.createdAt;
+        return (a.createdAt || 0) - (b.createdAt || 0);
       }
 
       const dateDiff = a.date.localeCompare(b.date);
-      if (dateDiff !== 0) return sortOrder === 'asc' ? dateDiff : -dateDiff;
-      return sortOrder === 'asc' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt;
+      if (dateDiff !== 0) return dateDiff;
+      return (a.createdAt || 0) - (b.createdAt || 0);
     });
 
   if (filtered.length === 0) {
@@ -577,26 +592,16 @@ if (quickAmountsEl) {
   });
 }
 
-if (sortDateBtn) {
-  sortDateBtn.addEventListener('click', () => {
-    if (sortBy === 'date') {
-      sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
-    } else {
-      sortBy = 'date';
-      sortOrder = 'desc';
-    }
-    updateSortButtons();
-    renderList();
-  });
-}
-
 if (sortAmountBtn) {
   sortAmountBtn.addEventListener('click', () => {
-    if (sortBy === 'amount') {
-      sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
-    } else {
+    if (sortBy !== 'amount') {
       sortBy = 'amount';
-      sortOrder = 'desc';
+      sortOrder = 'desc'; // 1번째 클릭: 금액 ↓
+    } else if (sortOrder === 'desc') {
+      sortOrder = 'asc';  // 2번째 클릭: 금액 ↑
+    } else {
+      sortBy = 'default'; // 3번째 클릭: 기본(날짜 오름차순) 복귀
+      sortOrder = 'asc';
     }
     updateSortButtons();
     renderList();
